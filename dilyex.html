@@ -1661,6 +1661,9 @@
                 <a href="history.html"
                     style="background:var(--rust-bg);color:var(--rust);border:1.5px solid var(--rust);border-radius:8px;padding:5px 11px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;"
                     title="Deleted History">🕒 History</a>
+                <button type="button" id="backupBtn"
+                    style="background:var(--gold-bg);color:var(--gold);border:1.5px solid var(--gold);border-radius:8px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:'Inter',sans-serif;"
+                    title="Backup or Restore All Data">💾 Backup</button>
                 <div class="brand">
                     <h1>ROJMEL</h1>
                     <span>Income and expense book</span>
@@ -1981,6 +1984,29 @@
                     <button type="button" class="btn-cancel" id="excelCancelBtn">Cancel</button>
                     <button type="button" class="btn-save" id="excelSaveBtn" style="background:var(--moss);">💾 Save
                         Excel File</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BACKUP / RESTORE ALL DATA MODAL -->
+    <div class="overlay" id="backupOverlay">
+        <div class="modal" role="dialog" aria-modal="true" style="max-width:460px;">
+            <button class="close-x" id="backupClose" aria-label="Close">✕</button>
+            <h3>Backup &amp; Restore Data</h3>
+            <p class="modal-sub">Move all Rojmel, Khata, Master &amp; History data between local and Vercel</p>
+            <div class="modal-form">
+                <div style="background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--ink-soft);">
+                    <div><b style="color:var(--ink);">1. Export from your local Rojmel:</b> Click Download Backup below to save a <code>.json</code> file with all your data.</div>
+                    <div style="margin-top:6px;"><b style="color:var(--ink);">2. Import on Vercel:</b> Open your Vercel link, click <b>💾 Backup</b>, and upload that <code>.json</code> file.</div>
+                </div>
+                <div class="err" id="backupMsg" style="color:var(--moss);font-weight:600;"></div>
+                <div class="modal-actions" style="flex-direction:column;gap:10px;">
+                    <button type="button" class="btn-save" id="backupExportBtn" style="width:100%;background:var(--ink);">⬇️ Download Full Backup (.json)</button>
+                    <label for="backupImportFile" class="btn-save" style="width:100%;background:var(--moss);text-align:center;cursor:pointer;display:block;padding:11px 16px;border-radius:10px;color:#fff;font-weight:700;">
+                        ⬆️ Upload &amp; Restore Backup (.json)
+                    </label>
+                    <input type="file" id="backupImportFile" accept=".json,application/json" style="display:none;">
                 </div>
             </div>
         </div>
@@ -3409,6 +3435,101 @@
             $('excelFromDate').value = '';
             $('excelToDate').value = '';
             updateExcelPreview();
+        });
+
+        /* ── BACKUP & RESTORE ALL DATA ── */
+        function openBackupModal() {
+            $('backupMsg').textContent = '';
+            $('backupMsg').style.color = 'var(--moss)';
+            $('backupOverlay').classList.add('open');
+        }
+        function closeBackupModal() {
+            $('backupOverlay').classList.remove('open');
+        }
+        async function exportFullBackup() {
+            const msgEl = $('backupMsg');
+            const keys = await getAllKeys();
+            const data = {};
+            let count = 0;
+            for (const k of keys) {
+                if (!k) continue;
+                if (k.startsWith('khata:') || k === 'khata_pagar_data') {
+                    const val = await storageGet(k);
+                    if (val !== null && val !== undefined) {
+                        data[k] = val;
+                        count++;
+                    }
+                }
+            }
+            if (count === 0) {
+                msgEl.style.color = 'var(--danger)';
+                msgEl.textContent = 'No Rojmel or Khata data found in this browser.';
+                return;
+            }
+            const payload = {
+                app: 'Rojmel',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                data
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const fileName = `rojmel_full_backup_${toKey(new Date())}.json`;
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            msgEl.style.color = 'var(--moss)';
+            msgEl.textContent = `Exported ${count} data records to ${fileName}.`;
+        }
+
+        async function importFullBackup(file) {
+            const msgEl = $('backupMsg');
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                const dataMap = (parsed && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
+                const entries = Object.entries(dataMap || {}).filter(([k]) => k && (k.startsWith('khata:') || k === 'khata_pagar_data'));
+                if (entries.length === 0) {
+                    msgEl.style.color = 'var(--danger)';
+                    msgEl.textContent = 'Invalid backup file: no Rojmel/Khata records found.';
+                    return;
+                }
+                for (const [k, v] of entries) {
+                    const strVal = typeof v === 'string' ? v : JSON.stringify(v);
+                    await storageSet(k, strVal);
+                    try { localStorage.setItem(k, strVal); } catch (e) { }
+                }
+                await loadCategories();
+                await loadMasters();
+                await loadWorkers();
+                await loadMasterEntries();
+                await loadDay();
+                await loadPrevNet();
+                renderIncome();
+                renderExpense();
+                renderTotals();
+                try { syncChannel.postMessage({ type: 'day-updated' }); } catch (e) { }
+                msgEl.style.color = 'var(--moss)';
+                msgEl.textContent = `Restored ${entries.length} records! All data is now loaded.`;
+            } catch (err) {
+                msgEl.style.color = 'var(--danger)';
+                msgEl.textContent = 'Could not read backup file. Please select a valid .json backup.';
+            }
+        }
+
+        if ($('backupBtn')) $('backupBtn').addEventListener('click', openBackupModal);
+        if ($('backupClose')) $('backupClose').addEventListener('click', closeBackupModal);
+        if ($('backupOverlay')) $('backupOverlay').addEventListener('click', e => { if (e.target === $('backupOverlay')) closeBackupModal(); });
+        if ($('backupExportBtn')) $('backupExportBtn').addEventListener('click', exportFullBackup);
+        if ($('backupImportFile')) $('backupImportFile').addEventListener('change', async e => {
+            const f = e.target.files && e.target.files[0];
+            if (f) await importFullBackup(f);
+            e.target.value = '';
         });
 
         /* ── CATEGORY PANELS ── */
