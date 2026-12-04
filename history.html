@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rojmel · Deleted History</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --paper: #F5F1E6;
+            --paper-card: #FFFDF7;
+            --line: #E1D8BE;
+            --ink: #22314F;
+            --ink-soft: #5C6B8A;
+            --ink-faint: #9199AE;
+            --rust: #9C4A38;
+            --rust-bg: #F3E4DE;
+            --moss: #3E6B4C;
+            --moss-bg: #E4EEE2;
+            --gold: #A9832F;
+            --gold-bg: #EFE6CE;
+            --danger: #B23A2E;
+            --carry: #5B4FA8;
+            --carry-bg: #ECEAF8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--paper);
+            font-family: 'Inter', sans-serif;
+            color: var(--ink);
+            min-height: 100vh;
+            padding: 28px 36px 40px;
+        }
+
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+        }
+
+        header.top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 15px;
+            background: var(--ink);
+            color: #fff;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 13.5px;
+            font-weight: 600;
+            transition: opacity 0.15s;
+        }
+
+        .back-btn:hover {
+            opacity: 0.88;
+        }
+
+        .brand h1 {
+            font-family: 'Source Serif 4', serif;
+            font-weight: 600;
+            font-size: 26px;
+        }
+
+        .brand span {
+            font-size: 13px;
+            color: var(--ink-soft);
+            display: block;
+            margin-top: 2px;
+        }
+
+        .clear-all-btn {
+            padding: 9px 15px;
+            border-radius: 10px;
+            border: 1.5px solid var(--rust);
+            background: var(--rust-bg);
+            color: var(--rust);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .clear-all-btn:hover {
+            background: var(--rust);
+            color: #fff;
+        }
+
+        .clear-all-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .toolbar {
+            background: var(--paper-card);
+            border: 1.5px solid var(--line);
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 220px;
+            padding: 9px 12px;
+            border: 1.5px solid var(--line);
+            border-radius: 10px;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: 'Inter', sans-serif;
+            font-size: 13.5px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--ink);
+        }
+
+        .filter-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pill-btn {
+            padding: 7px 14px;
+            border-radius: 20px;
+            border: 1.5px solid var(--line);
+            background: transparent;
+            color: var(--ink-soft);
+            font-family: 'Inter', sans-serif;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .pill-btn.active {
+            background: var(--ink);
+            border-color: var(--ink);
+            color: #fff;
+        }
+
+        .banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: var(--moss-bg);
+            border: 1.5px solid var(--moss);
+            color: var(--moss);
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+
+        .banner.show {
+            display: flex;
+        }
+
+        .banner a {
+            color: #fff;
+            background: var(--moss);
+            padding: 6px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .history-card {
+            background: var(--paper-card);
+            border: 1.5px solid var(--line);
+            border-radius: 14px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .card-left {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .card-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .type-badge {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 12px;
+            letter-spacing: 0.4px;
+        }
+
+        .type-badge.income {
+            background: var(--moss-bg);
+            color: var(--moss);
+        }
+
+        .type-badge.expense {
+            background: var(--rust-bg);
+            color: var(--rust);
+        }
+
+        .entry-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .subcat-tag {
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--gold-bg);
+            color: var(--gold);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .card-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 12.5px;
+            color: var(--ink-soft);
+        }
+
+        .date-chip {
+            background: var(--carry-bg);
+            color: var(--carry);
+            padding: 2px 9px;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+
+        .card-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .amount {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .amount.income {
+            color: var(--moss);
+        }
+
+        .amount.expense {
+            color: var(--rust);
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-restore {
+            padding: 8px 14px;
+            border-radius: 9px;
+            border: 1.5px solid var(--moss);
+            background: var(--moss-bg);
+            color: var(--moss);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-restore:hover {
+            background: var(--moss);
+            color: #fff;
+        }
+
+        .btn-delete {
+            padding: 8px 14px;
+            border-radius: 9px;
+            border: 1.5px solid var(--line);
+            background: transparent;
+            color: var(--rust);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-delete:hover {
+            background: var(--rust-bg);
+            border-color: var(--rust);
+        }
+
+        .empty-state {
+            background: var(--paper-card);
+            border: 1.5px dashed var(--line);
+            border-radius: 16px;
+            padding: 48px 20px;
+            text-align: center;
+            color: var(--ink-soft);
+        }
+
+        .empty-state h3 {
+            font-family: 'Source Serif 4', serif;
+            font-size: 20px;
+            color: var(--ink);
+            margin-bottom: 6px;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 18px 14px 30px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header class="top">
+            <div class="header-left">
+                <a href="dilyex.html" class="back-btn">← Rojmel</a>
+                <div class="brand">
+                    <h1>Deleted History</h1>
+                    <span>Restore deleted entries back to their Rojmel date or delete permanently</span>
+                </div>
+            </div>
+            <button type="button" class="clear-all-btn" id="clearAllBtn">🗑️ Clear All History</button>
+        </header>
+
+        <div class="banner" id="restoreBanner">
+            <span id="restoreBannerText">Restored entry.</span>
+            <a href="dilyex.html" id="restoreBannerLink">Open in Rojmel →</a>
+        </div>
+
+        <div class="toolbar">
+            <input type="text" id="searchInput" class="search-input"
+                placeholder="Search by name, note, or date (YYYY-MM-DD)...">
+            <div class="filter-pills">
+                <button type="button" class="pill-btn active" data-type="all">All</button>
+                <button type="button" class="pill-btn" data-type="income">Aavak</button>
+                <button type="button" class="pill-btn" data-type="expense">Kharch</button>
+            </div>
+        </div>
+
+        <div class="history-list" id="historyList"></div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const rupee = n => '₹' + Math.round(Math.abs(Number(n || 0))).toLocaleString('en-IN');
+        const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+
+        const storageGet = async k => {
+            try {
+                if (window.storage) {
+                    const r = await window.storage.get(k, false);
+                    return r ? r.value : null;
+                }
+                return localStorage.getItem(k);
+            } catch (e) { return null; }
+        };
+
+        const storageSet = async (k, v) => {
+            try {
+                if (window.storage) return await window.storage.set(k, v, false);
+                localStorage.setItem(k, v);
+                return true;
+            } catch (e) { return false; }
+        };
+
+        const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('khata-sync') : null;
+
+        let historyItems = [];
+        let typeFilter = 'all';
+
+        function formatRojmelDate(dKey) {
+            if (!dKey || !/^\d{4}-\d{2}-\d{2}$/.test(dKey)) return dKey || '—';
+            const [y, m, d] = dKey.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function formatDeletedAt(iso) {
+            if (!iso) return '';
+            try {
+                const dt = new Date(iso);
+                return dt.toLocaleString('en-IN', {
+                    day: '2-digit', month: 'short', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            } catch (e) { return iso; }
+        }
+
+        async function loadHistory() {
+            try {
+                const raw = await storageGet('khata:deleted_history');
+                const parsed = raw ? JSON.parse(raw) : [];
+                historyItems = Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                historyItems = [];
+            }
+        }
+
+        async function saveHistory() {
+            await storageSet('khata:deleted_history', JSON.stringify(historyItems));
+        }
+
+        async function restoreItem(historyId) {
+            const idx = historyItems.findIndex(h => h.historyId === historyId);
+            if (idx === -1) return;
+
+            const item = historyItems[idx];
+            const dateKey = item.entryDate;
+            const dayKey = 'khata:day:' + dateKey;
+
+            let dayObj = { income: [], expense: [] };
+            try {
+                const rawDay = await storageGet(dayKey);
+                if (rawDay) {
+                    const parsed = JSON.parse(rawDay);
+                    dayObj = {
+                        income: Array.isArray(parsed.income) ? parsed.income : [],
+                        expense: Array.isArray(parsed.expense) ? parsed.expense : []
+                    };
+                }
+            } catch (e) { }
+
+            const targetArr = item.type === 'income' ? dayObj.income : dayObj.expense;
+            const exists = item.entry && item.entry.id && targetArr.some(e => e.id === item.entry.id);
+            if (!exists && item.entry) {
+                targetArr.push(item.entry);
+            }
+
+            await storageSet(dayKey, JSON.stringify(dayObj));
+
+            historyItems.splice(idx, 1);
+            await saveHistory();
+
+            try {
+                if (syncChannel) syncChannel.postMessage({ type: 'day-updated', date: dateKey });
+            } catch (e) { }
+
+            const fmtDate = formatRojmelDate(dateKey);
+            const typeLabel = item.type === 'income' ? 'Aavak' : 'Kharch';
+            $('restoreBannerText').textContent = `Restored "${item.entry?.name || 'Entry'}" (${typeLabel}) back to Rojmel (${fmtDate}).`;
+            $('restoreBannerLink').href = `dilyex.html?date=${encodeURIComponent(dateKey)}`;
+            $('restoreBannerLink').textContent = `Open Rojmel (${fmtDate}) →`;
+            $('restoreBanner').classList.add('show');
+
+            renderHistory();
+        }
+
+        async function deleteForever(historyId) {
+            historyItems = historyItems.filter(h => h.historyId !== historyId);
+            await saveHistory();
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const listEl = $('historyList');
+            const q = ($('searchInput').value || '').trim().toLowerCase();
+            $('clearAllBtn').disabled = historyItems.length === 0;
+
+            const filtered = historyItems.filter(item => {
+                if (typeFilter !== 'all' && item.type !== typeFilter) return false;
+                if (!q) return true;
+                const name = (item.entry?.name || '').toLowerCase();
+                const note = (item.entry?.note || '').toLowerCase();
+                const master = (item.entry?.master || '').toLowerCase();
+                const d1 = (item.entryDate || '').toLowerCase();
+                const d2 = formatRojmelDate(item.entryDate).toLowerCase();
+                return name.includes(q) || note.includes(q) || master.includes(q) || d1.includes(q) || d2.includes(q);
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="empty-state">
+                        <h3>No deleted entries</h3>
+                        <p>${historyItems.length === 0
+                            ? 'When you delete an Aavak or Kharch entry in Rojmel, it will appear here.'
+                            : 'No deleted entries match your current filter.'}</p>
+                    </div>`;
+                return;
+            }
+
+            listEl.innerHTML = '';
+            filtered.forEach(item => {
+                const e = item.entry || {};
+                const isInc = item.type === 'income';
+                const card = document.createElement('div');
+                card.className = 'history-card';
+                card.innerHTML = `
+                    <div class="card-left">
+                        <div class="card-title-row">
+                            <span class="type-badge ${isInc ? 'income' : 'expense'}">${isInc ? 'Aavak' : 'Kharch'}</span>
+                            <span class="entry-name">${escHtml(e.name || '—')}</span>
+                            ${e.master ? `<span class="subcat-tag">${escHtml(e.master)}</span>` : ''}
+                        </div>
+                        <div class="card-meta">
+                            <span class="date-chip">📅 Rojmel: ${escHtml(formatRojmelDate(item.entryDate))}</span>
+                            ${e.note ? `<span>📝 ${escHtml(e.note)}</span>` : ''}
+                            <span>🕒 Deleted: ${escHtml(formatDeletedAt(item.deletedAt))}</span>
+                        </div>
+                    </div>
+                    <div class="card-right">
+                        <div class="amount ${isInc ? 'income' : 'expense'}">${rupee(e.amount)}</div>
+                        <div class="actions">
+                            <button type="button" class="btn-restore" data-id="${escHtml(item.historyId)}">↩️ Restore</button>
+                            <button type="button" class="btn-delete" data-id="${escHtml(item.historyId)}">🗑️ Delete</button>
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+
+            listEl.querySelectorAll('.btn-restore').forEach(btn => {
+                btn.addEventListener('click', () => restoreItem(btn.dataset.id));
+            });
+
+            listEl.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.addEventListener('click', () => deleteForever(btn.dataset.id));
+            });
+        }
+
+        $('searchInput').addEventListener('input', renderHistory);
+
+        document.querySelectorAll('.pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                typeFilter = btn.dataset.type;
+                document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderHistory();
+            });
+        });
+
+        $('clearAllBtn').addEventListener('click', async () => {
+            if (!historyItems.length) return;
+            if (!confirm('Permanently delete all items from Deleted History?')) return;
+            historyItems = [];
+            await saveHistory();
+            $('restoreBanner').classList.remove('show');
+            renderHistory();
+        });
+
+        (async function init() {
+            await loadHistory();
+            renderHistory();
+        })();
+    </script>
+</body>
+
+</html>
