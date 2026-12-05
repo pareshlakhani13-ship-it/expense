@@ -25,7 +25,7 @@ function loadSeedData() {
 }
 
 function getMongoUri() {
-  return (process.env.MONGO_URI || process.env.MONGODB_URI || '').trim();
+  return (process.env.MONGO_URI || process.env.MONGODB_URI || '').trim().replace(/^['"]|['"]$/g, '');
 }
 
 function getDbNameFromUri(uri) {

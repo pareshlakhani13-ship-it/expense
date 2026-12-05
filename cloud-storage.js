@@ -5,6 +5,38 @@
   let lastWriteAt = 0;
   window.cloudError = null;
 
+  function hasLocalKhataData() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('khata:day:') || k === 'khata:master_entries' || k === 'khata:accounts')) {
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  async function fallbackSeedLocal() {
+    if (!isHttp || hasLocalKhataData()) return false;
+    try {
+      const res = await fetch('/seed_data.json', { cache: 'no-store', credentials: 'same-origin' });
+      if (!res.ok) return false;
+      const json = await res.json().catch(() => null);
+      const seedData = json && json.data ? json.data : null;
+      if (!seedData) return false;
+      for (const [k, v] of Object.entries(seedData)) {
+        const strVal = typeof v === 'string' ? v : JSON.stringify(v);
+        try {
+          localStorage.setItem(k, strVal);
+        } catch (e) {}
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   async function syncFromCloud(emitEvent) {
     if (!isHttp || syncing) return false;
     if (emitEvent && (activeWrites > 0 || Date.now() - lastWriteAt < 4000)) {
@@ -12,17 +44,22 @@
     }
     syncing = true;
     try {
-      const res = await fetch('/api/storage?t=' + Date.now(), { cache: 'no-store' });
+      const res = await fetch('/api/storage?t=' + Date.now(), {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json || !json.ok || !json.configured) {
-        window.cloudError = (json && json.error) ? json.error : `Server returned ${res.status}`;
+        window.cloudError = (json && json.error)
+          ? json.error
+          : `API returned ${res.status} (check MONGO_URI & Redeploy)`;
+        if (!emitEvent) await fallbackSeedLocal();
         return false;
       }
 
       window.cloudError = null;
       window.isCloudConnected = true;
 
-      // Skip applying if a local write started while fetch was in flight
       if (emitEvent && (activeWrites > 0 || Date.now() - lastWriteAt < 4000)) {
         return false;
       }
@@ -66,6 +103,7 @@
         if (hasLocal) {
           await fetch('/api/storage', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ bulk: localBulk }),
           });
@@ -78,6 +116,7 @@
       return true;
     } catch (e) {
       window.cloudError = e.message || 'Network error';
+      if (!emitEvent) await fallbackSeedLocal();
       return false;
     } finally {
       syncing = false;
@@ -103,6 +142,7 @@
     try {
       const res = await fetch('/api/storage', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key, value }),
       });
@@ -129,6 +169,7 @@
     try {
       const res = await fetch('/api/storage', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ bulk: bulkObj }),
       });
@@ -148,6 +189,7 @@
     try {
       await fetch('/api/storage?key=' + encodeURIComponent(key), {
         method: 'DELETE',
+        credentials: 'same-origin',
       });
     } catch (e) {
     } finally {

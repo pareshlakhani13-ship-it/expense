@@ -3641,6 +3641,11 @@
             await deleteWorkerOrAccountName('govind', true);
             renderDateBar(); await loadDay(); await loadPrevNet();
             renderIncome(); renderExpense(); renderTotals();
+            if (window.cloudError) {
+                setStatus(`Cloud Sync Error: ${window.cloudError}`, true);
+            } else if (window.isCloudConnected) {
+                setStatus('Live Cloud Sync Active', false);
+            }
 
             try {
                 if (typeof syncChannel !== 'undefined') {
