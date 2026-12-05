@@ -1,69 +1,71 @@
-const HASH_KEY = 'rojmel_store';
+import { MongoClient } from 'mongodb';
 
-function getRedisConfig() {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  return { url: url.replace(/\/+$/, ''), token };
+const COLLECTION_NAME = 'rojmel_store';
+
+function getMongoUri() {
+  return process.env.MONGO_URI || process.env.MONGODB_URI || '';
 }
 
-async function redisCmd(cfg, commandArray) {
-  const res = await fetch(cfg.url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${cfg.token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(commandArray),
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Redis error ${res.status}: ${text}`);
+async function getMongoCollection() {
+  const uri = getMongoUri();
+  if (!uri) return null;
+
+  if (!globalThis._mongoClientPromise) {
+    const client = new MongoClient(uri);
+    globalThis._mongoClientPromise = client.connect();
   }
-  return res.json();
+  const client = await globalThis._mongoClientPromise;
+  const dbName = client.options?.dbName || 'rojmel';
+  return client.db(dbName).collection(COLLECTION_NAME);
 }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  const cfg = getRedisConfig();
-  if (!cfg) {
+
+  const uri = getMongoUri();
+  if (!uri) {
     return res.status(503).json({
       ok: false,
       configured: false,
-      error: 'Database not connected. Add Upstash Redis in Vercel Storage.',
+      error: 'MONGO_URI is not set in Vercel Environment Variables.',
     });
   }
 
   try {
+    const col = await getMongoCollection();
+
     if (req.method === 'GET') {
       const { key } = req.query || {};
       if (key) {
-        const out = await redisCmd(cfg, ['HGET', HASH_KEY, String(key)]);
-        return res.status(200).json({ ok: true, configured: true, value: out.result ?? null });
+        const doc = await col.findOne({ _id: String(key) });
+        return res.status(200).json({ ok: true, configured: true, value: doc ? doc.value : null });
       }
-      const out = await redisCmd(cfg, ['HGETALL', HASH_KEY]);
+      const docs = await col.find({}).toArray();
       const data = {};
-      const arr = out.result;
-      if (Array.isArray(arr)) {
-        for (let i = 0; i < arr.length; i += 2) {
-          data[arr[i]] = arr[i + 1];
-        }
-      } else if (arr && typeof arr === 'object') {
-        Object.assign(data, arr);
+      for (const doc of docs) {
+        data[doc._id] = doc.value;
       }
       return res.status(200).json({ ok: true, configured: true, data });
     }
 
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
+
       if (body.bulk && typeof body.bulk === 'object') {
-        const args = ['HSET', HASH_KEY];
+        const ops = [];
         for (const [k, v] of Object.entries(body.bulk)) {
           if (!k) continue;
-          args.push(String(k), typeof v === 'string' ? v : JSON.stringify(v));
+          const strVal = typeof v === 'string' ? v : JSON.stringify(v);
+          ops.push({
+            updateOne: {
+              filter: { _id: String(k) },
+              update: { $set: { value: strVal, updatedAt: new Date() } },
+              upsert: true,
+            },
+          });
         }
-        if (args.length > 2) {
-          await redisCmd(cfg, args);
+        if (ops.length > 0) {
+          await col.bulkWrite(ops);
         }
         return res.status(200).json({ ok: true, configured: true });
       }
@@ -71,19 +73,24 @@ export default async function handler(req, res) {
       const { key, value } = body;
       if (!key) return res.status(400).json({ ok: false, error: 'Missing key' });
       const strVal = typeof value === 'string' ? value : JSON.stringify(value);
-      await redisCmd(cfg, ['HSET', HASH_KEY, String(key), strVal]);
+      await col.updateOne(
+        { _id: String(key) },
+        { $set: { value: strVal, updatedAt: new Date() } },
+        { upsert: true }
+      );
       return res.status(200).json({ ok: true, configured: true });
     }
 
     if (req.method === 'DELETE') {
       const { key } = req.query || {};
       if (!key) return res.status(400).json({ ok: false, error: 'Missing key' });
-      await redisCmd(cfg, ['HDEL', HASH_KEY, String(key)]);
+      await col.deleteOne({ _id: String(key) });
       return res.status(200).json({ ok: true, configured: true });
     }
 
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   } catch (err) {
+    globalThis._mongoClientPromise = null;
     return res.status(500).json({ ok: false, configured: true, error: err.message });
   }
 }
