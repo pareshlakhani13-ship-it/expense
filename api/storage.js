@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const { MongoClient } = require('mongodb');
 
 const COLLECTION_NAME = 'rojmel_store';
@@ -52,8 +54,33 @@ module.exports = async function handler(req, res) {
       }
       const docs = await col.find({}).toArray();
       const data = {};
-      for (const doc of docs) {
-        data[doc._id] = doc.value;
+      if (docs.length === 0) {
+        try {
+          const seedPath = path.join(process.cwd(), 'seed_data.json');
+          if (fs.existsSync(seedPath)) {
+            const seedJson = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
+            const seedData = seedJson && seedJson.data ? seedJson.data : {};
+            const ops = [];
+            for (const [k, v] of Object.entries(seedData)) {
+              const strVal = typeof v === 'string' ? v : JSON.stringify(v);
+              data[k] = strVal;
+              ops.push({
+                updateOne: {
+                  filter: { _id: String(k) },
+                  update: { $set: { value: strVal, updatedAt: new Date() } },
+                  upsert: true,
+                },
+              });
+            }
+            if (ops.length > 0) {
+              await col.bulkWrite(ops);
+            }
+          }
+        } catch (seedErr) {}
+      } else {
+        for (const doc of docs) {
+          data[doc._id] = doc.value;
+        }
       }
       return res.status(200).json({ ok: true, configured: true, data });
     }
