@@ -2056,7 +2056,11 @@
         }
         async function saveDay() {
             const ok = await storageSet('khata:day:' + toKey(currentDate), JSON.stringify(dayData));
-            setStatus(ok ? 'Saved.' : 'Could not save — storage unavailable.', !ok);
+            if (ok && window.cloudError) {
+                setStatus(`Saved locally (Cloud sync error: ${window.cloudError})`, true);
+            } else {
+                setStatus(ok ? 'Saved.' : 'Could not save — storage unavailable.', !ok);
+            }
             // Notify khata.html in other tabs to refresh
             try { syncChannel.postMessage({ type: 'day-updated' }); } catch (e) { }
         }
@@ -3654,6 +3658,7 @@
                     renderIncome();
                     renderExpense();
                     renderTotals();
+                    if ($('reportOverlay') && $('reportOverlay').classList.contains('open')) buildReport();
                 });
             } catch (e) { }
         })();

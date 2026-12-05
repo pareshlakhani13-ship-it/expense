@@ -430,7 +430,7 @@
             } catch (e) { return false; }
         };
 
-        const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('khata-sync') : null;
+        const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('khata_sync') : null;
 
         let historyItems = [];
         let typeFilter = 'all';
