@@ -1,30 +1,35 @@
 (function () {
   const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
   let cloudEnabled = false;
+  window.cloudStatus = 'local';
+  window.cloudStatusMessage = 'Opened locally (file://)';
 
   async function hydrateFromCloud() {
     if (!isHttp) return false;
     try {
       const res = await fetch('/api/storage', { cache: 'no-store' });
-      if (!res.ok) return false;
-      const json = await res.json();
-      if (!json || !json.ok || !json.configured) return false;
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json || !json.ok || !json.configured) {
+        window.cloudStatus = 'error';
+        window.cloudStatusMessage = (json && json.error) ? json.error : `Server error (${res.status})`;
+        return false;
+      }
 
       cloudEnabled = true;
       window.isCloudConnected = true;
+      window.cloudStatus = 'connected';
+      window.cloudStatusMessage = 'Connected to MongoDB Live';
 
       const serverData = json.data || {};
       const serverKeys = Object.keys(serverData);
 
       if (serverKeys.length > 0) {
-        // Hydrate localStorage with live server data
         for (const [k, v] of Object.entries(serverData)) {
           try {
             localStorage.setItem(k, v);
           } catch (e) {}
         }
       } else {
-        // First time on live server: if localStorage already has data, push it up automatically
         const localBulk = {};
         let hasLocal = false;
         for (let i = 0; i < localStorage.length; i++) {
@@ -44,6 +49,8 @@
       }
       return true;
     } catch (e) {
+      window.cloudStatus = 'error';
+      window.cloudStatusMessage = e.message || 'Could not reach /api/storage';
       return false;
     }
   }
@@ -62,14 +69,17 @@
   };
 
   window.cloudBulkSet = async function (bulkObj) {
-    if (!cloudEnabled) return;
+    if (!cloudEnabled) return false;
     try {
-      await fetch('/api/storage', {
+      const res = await fetch('/api/storage', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ bulk: bulkObj }),
       });
-    } catch (e) {}
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
   };
 
   window.cloudRemove = async function (key) {
