@@ -1,9 +1,19 @@
-import { MongoClient } from 'mongodb';
+const { MongoClient } = require('mongodb');
 
 const COLLECTION_NAME = 'rojmel_store';
 
 function getMongoUri() {
   return process.env.MONGO_URI || process.env.MONGODB_URI || '';
+}
+
+function getDbNameFromUri(uri) {
+  try {
+    const cleaned = uri.replace(/^mongodb(\+srv)?:\/\//, 'http://');
+    const pathname = new URL(cleaned).pathname.replace(/^\/+/, '');
+    return pathname || 'rojmel';
+  } catch (e) {
+    return 'rojmel';
+  }
 }
 
 async function getMongoCollection() {
@@ -15,11 +25,11 @@ async function getMongoCollection() {
     globalThis._mongoClientPromise = client.connect();
   }
   const client = await globalThis._mongoClientPromise;
-  const dbName = client.options?.dbName || 'rojmel';
+  const dbName = getDbNameFromUri(uri);
   return client.db(dbName).collection(COLLECTION_NAME);
 }
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   const uri = getMongoUri();
@@ -93,4 +103,4 @@ export default async function handler(req, res) {
     globalThis._mongoClientPromise = null;
     return res.status(500).json({ ok: false, configured: true, error: err.message });
   }
-}
+};

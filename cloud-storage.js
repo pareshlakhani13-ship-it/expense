@@ -1,32 +1,32 @@
 (function () {
   const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
   let cloudEnabled = false;
-  window.cloudStatus = 'local';
-  window.cloudStatusMessage = 'Opened locally (file://)';
+  let syncing = false;
 
-  async function hydrateFromCloud() {
-    if (!isHttp) return false;
+  async function syncFromCloud(emitEvent) {
+    if (!isHttp || syncing) return false;
+    syncing = true;
     try {
       const res = await fetch('/api/storage', { cache: 'no-store' });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json || !json.ok || !json.configured) {
-        window.cloudStatus = 'error';
-        window.cloudStatusMessage = (json && json.error) ? json.error : `Server error (${res.status})`;
         return false;
       }
 
       cloudEnabled = true;
       window.isCloudConnected = true;
-      window.cloudStatus = 'connected';
-      window.cloudStatusMessage = 'Connected to MongoDB Live';
 
       const serverData = json.data || {};
       const serverKeys = Object.keys(serverData);
+      let changed = false;
 
       if (serverKeys.length > 0) {
         for (const [k, v] of Object.entries(serverData)) {
           try {
-            localStorage.setItem(k, v);
+            if (localStorage.getItem(k) !== v) {
+              localStorage.setItem(k, v);
+              changed = true;
+            }
           } catch (e) {}
         }
       } else {
@@ -47,15 +47,26 @@
           });
         }
       }
+
+      if (emitEvent && changed) {
+        window.dispatchEvent(new CustomEvent('cloud-updated'));
+      }
       return true;
     } catch (e) {
-      window.cloudStatus = 'error';
-      window.cloudStatusMessage = e.message || 'Could not reach /api/storage';
       return false;
+    } finally {
+      syncing = false;
     }
   }
 
-  window.cloudStorageReady = hydrateFromCloud();
+  window.cloudStorageReady = syncFromCloud(false);
+
+  if (isHttp) {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') syncFromCloud(true);
+    });
+    window.addEventListener('focus', () => syncFromCloud(true));
+  }
 
   window.cloudSet = async function (key, value) {
     if (!cloudEnabled) return;
