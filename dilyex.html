@@ -27,7 +27,8 @@
             --gold: #A9832F;
             --gold-bg: #EFE6CE;
             --danger: #B23A2E;
-            ] --carry-bg: #ECEAF8;
+            --carry: #5B4FA8;
+            --carry-bg: #ECEAF8;
             --carry-border: #C4BFEA;
             --navy: #1E4D7B;
             --navy-bg: #E3EDF7;
@@ -2445,27 +2446,32 @@
 
             const lower = targetName.toLowerCase();
 
+            const prevWorkersLen = workers.length;
             workers = workers.filter(w => w && w.toLowerCase() !== lower);
-            await saveWorkers();
+            if (workers.length !== prevWorkersLen) await saveWorkers();
 
+            const prevMastersLen = masterEntries.length;
             masterEntries = masterEntries.filter(m => m.name && m.name.toLowerCase() !== lower);
-            await saveMasterEntries();
+            if (masterEntries.length !== prevMastersLen) await saveMasterEntries();
 
             try {
                 const accsRaw = await storageGet('khata:accounts');
                 if (accsRaw) {
                     let accs = JSON.parse(accsRaw) || [];
                     const toDelete = accs.filter(a => a.name && a.name.toLowerCase() === lower);
-                    accs = accs.filter(a => a.name && a.name.toLowerCase() !== lower);
-                    await storageSet('khata:accounts', JSON.stringify(accs));
-                    for (const a of toDelete) {
-                        await storageRemove('khata:acc:' + a.id);
+                    if (toDelete.length > 0) {
+                        accs = accs.filter(a => a.name && a.name.toLowerCase() !== lower);
+                        await storageSet('khata:accounts', JSON.stringify(accs));
+                        for (const a of toDelete) {
+                            await storageRemove('khata:acc:' + a.id);
+                        }
                     }
                 }
             } catch (e) { }
 
             try {
-                await storageRemove('khata:acc:auto:' + lower);
+                const autoVal = await storageGet('khata:acc:auto:' + lower);
+                if (autoVal !== null) await storageRemove('khata:acc:auto:' + lower);
             } catch (e) { }
 
             try {
