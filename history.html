@@ -10,6 +10,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap"
         rel="stylesheet">
+    <script src="cloud-storage.js"></script>
     <style>
         :root {
             --paper: #F5F1E6;
@@ -424,6 +425,7 @@
             try {
                 if (window.storage) return await window.storage.set(k, v, false);
                 localStorage.setItem(k, v);
+                if (window.cloudSet) await window.cloudSet(k, v);
                 return true;
             } catch (e) { return false; }
         };
@@ -602,6 +604,7 @@
         });
 
         (async function init() {
+            try { if (window.cloudStorageReady) await window.cloudStorageReady; } catch (e) { }
             await loadHistory();
             renderHistory();
         })();
