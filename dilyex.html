@@ -694,6 +694,21 @@
             background: var(--card);
         }
 
+        .name-list-item .edit-btn {
+            color: var(--gold);
+            font-weight: 700;
+            font-size: 14px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            line-height: 1;
+            margin-right: 4px;
+        }
+
+        .name-list-item .edit-btn:hover {
+            background: var(--gold-bg);
+        }
+
         .name-list-item .del-btn {
             color: var(--rust, #d9534f);
             font-weight: 700;
@@ -1488,8 +1503,8 @@
             border: 1px solid var(--line);
             border-radius: 18px;
             padding: 22px;
-            width: min(480px, 92vw);
-            max-height: 82vh;
+            width: min(760px, 95vw);
+            max-height: 85vh;
             overflow-y: auto;
             position: relative;
         }
@@ -1622,25 +1637,93 @@
             opacity: 0.88;
         }
 
+        .rep-view-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .rep-view-tab {
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1.5px solid var(--line);
+            background: var(--paper);
+            color: var(--ink-soft);
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .rep-view-tab.active {
+            background: var(--ink);
+            border-color: var(--ink);
+            color: #fff;
+        }
+
+        .report-print-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .report-print-actions .report-print-btn {
+            margin-top: 0;
+            flex: 1;
+        }
+
         @media print {
-            body * {
-                visibility: hidden;
+            html, body {
+                height: auto !important;
+                overflow: visible !important;
+                background: #fff !important;
             }
 
-            #reportOverlay,
-            #reportOverlay * {
-                visibility: visible;
+            .wrap,
+            .overlay:not(#reportOverlay) {
+                display: none !important;
             }
 
             #reportOverlay {
-                position: absolute;
-                inset: 0;
-                background: #fff;
+                position: static !important;
+                display: block !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+
+            .rs-modal {
+                width: 100% !important;
+                max-width: 100% !important;
+                max-height: none !important;
+                height: auto !important;
+                overflow: visible !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
             }
 
             .rs-close,
-            .report-print-btn {
+            .report-print-actions,
+            .report-print-btn,
+            .rep-date-filter,
+            #repCatPills,
+            #repViewTabs {
                 display: none !important;
+            }
+
+            .report-table thead {
+                display: table-header-group;
+            }
+
+            .report-table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
         }
     </style>
@@ -1753,8 +1836,20 @@
                             <select id="expName"></select>
                         </div>
                         <button class="plus-btn" id="namePlusBtn" type="button" title="Add new name">+</button>
+                        <button class="plus-btn" id="nameEditBtn" type="button" title="Edit / rename selected name"
+                            style="display:none;background:var(--gold-bg);color:var(--gold);border-color:var(--gold);font-weight:700;">✏️</button>
                         <button class="plus-btn" id="nameRemoveBtn" type="button" title="Delete selected name"
                             style="display:none;background:#fdf2f2;color:#d9534f;border-color:#d9534f;font-weight:700;">✕</button>
+                    </div>
+                    <div class="add-new-panel" id="nameEditPanel">
+                        <div class="add-new-label">Rename "<span id="nameEditOldLabel"></span>" across all pages &amp; dates</div>
+                        <div class="add-new-row" style="display:flex;gap:8px;">
+                            <input type="text" id="nameEditInput" placeholder="Enter new name" style="flex:1;">
+                            <button type="button" id="nameEditSaveBtn"
+                                style="background:var(--moss);color:#fff;border:none;border-radius:8px;padding:0 12px;font-size:12px;font-weight:700;cursor:pointer;">Rename</button>
+                            <button type="button" id="nameEditCancelBtn"
+                                style="background:var(--paper);color:var(--ink-soft);border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:12px;font-weight:700;cursor:pointer;">✕</button>
+                        </div>
                     </div>
                     <div class="add-new-panel" id="nameAddPanel">
                         <div class="add-new-label">Save a new name to your list</div>
@@ -1907,7 +2002,13 @@
             </div>
 
             <!-- CATEGORY FILTER PILLS -->
-            <div id="repCatPills" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;"></div>
+            <div id="repCatPills" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+
+            <!-- VIEW TABS -->
+            <div class="rep-view-tabs" id="repViewTabs">
+                <button type="button" class="rep-view-tab active" id="repTabSummary">📊 Summary</button>
+                <button type="button" class="rep-view-tab" id="repTabDetails">📋 All Data (Detailed)</button>
+            </div>
 
             <div class="report-summary">
                 <div class="report-stat inc">
@@ -1935,7 +2036,10 @@
                 </thead>
                 <tbody id="reportTableBody"></tbody>
             </table>
-            <button class="report-print-btn" id="reportPrintBtn">🖨️ Print Report</button>
+            <div class="report-print-actions">
+                <button class="report-print-btn" id="reportPrintBtn">🖨️ Print Report</button>
+                <button class="report-print-btn" id="reportPrintAllBtn" style="background:var(--moss);">🖨️ Print All Data</button>
+            </div>
         </div>
     </div>
 
@@ -2512,6 +2616,188 @@
             setStatus(`Deleted "${targetName}" completely.`, false);
         }
 
+        async function renameWorkerOrAccountName(oldName, rawNewName) {
+            const oldTrim = (oldName || '').trim();
+            const newName = (rawNewName || '').trim();
+            if (!oldTrim || !newName || oldTrim === newName) return false;
+
+            const oldLower = oldTrim.toLowerCase();
+            const newLower = newName.toLowerCase();
+
+            // 1. Update workers
+            let workersChanged = false;
+            const newWorkers = [];
+            const seenWorkers = new Set();
+            workers.forEach(w => {
+                if (!w) return;
+                const replaced = w.toLowerCase() === oldLower ? newName : w;
+                if (w.toLowerCase() === oldLower && w !== newName) workersChanged = true;
+                const key = replaced.toLowerCase();
+                if (!seenWorkers.has(key)) {
+                    seenWorkers.add(key);
+                    newWorkers.push(replaced);
+                }
+            });
+            if (workersChanged) {
+                workers = newWorkers;
+                await saveWorkers();
+            }
+
+            // 2. Update masterEntries
+            let mastersChanged = false;
+            const existingTarget = masterEntries.find(m => m.name && m.name.toLowerCase() === newLower);
+            if (oldLower !== newLower && existingTarget) {
+                // Merge into existing target if renaming to another existing name
+                masterEntries = masterEntries.filter(m => !(m.name && m.name.toLowerCase() === oldLower));
+                mastersChanged = true;
+            } else {
+                masterEntries.forEach(m => {
+                    if (m.name && m.name.toLowerCase() === oldLower) {
+                        m.name = newName;
+                        mastersChanged = true;
+                    }
+                });
+            }
+            if (mastersChanged) await saveMasterEntries();
+
+            // 3. Update khata:accounts
+            try {
+                const accsRaw = await storageGet('khata:accounts');
+                if (accsRaw) {
+                    let accs = JSON.parse(accsRaw) || [];
+                    let accsChanged = false;
+                    const hasTargetAcc = oldLower !== newLower && accs.some(a => a.name && a.name.toLowerCase() === newLower);
+                    if (hasTargetAcc) {
+                        const targetAcc = accs.find(a => a.name && a.name.toLowerCase() === newLower);
+                        const oldAccs = accs.filter(a => a.name && a.name.toLowerCase() === oldLower);
+                        for (const oa of oldAccs) {
+                            const oldEntriesRaw = await storageGet('khata:acc:' + oa.id);
+                            if (oldEntriesRaw) {
+                                const oldEntries = JSON.parse(oldEntriesRaw) || [];
+                                const targetEntriesRaw = await storageGet('khata:acc:' + targetAcc.id);
+                                const targetEntries = targetEntriesRaw ? JSON.parse(targetEntriesRaw) : [];
+                                await storageSet('khata:acc:' + targetAcc.id, JSON.stringify([...targetEntries, ...oldEntries]));
+                                await storageRemove('khata:acc:' + oa.id);
+                            }
+                        }
+                        accs = accs.filter(a => !(a.name && a.name.toLowerCase() === oldLower));
+                        accsChanged = true;
+                    } else {
+                        accs.forEach(a => {
+                            if (a.name && a.name.toLowerCase() === oldLower) {
+                                a.name = newName;
+                                accsChanged = true;
+                            }
+                        });
+                    }
+                    if (accsChanged) await storageSet('khata:accounts', JSON.stringify(accs));
+                }
+            } catch (e) { }
+
+            // 4. Migrate khata:acc:auto:*
+            if (oldLower !== newLower) {
+                try {
+                    const oldAutoRaw = await storageGet('khata:acc:auto:' + oldLower);
+                    if (oldAutoRaw) {
+                        const oldAuto = JSON.parse(oldAutoRaw) || [];
+                        const newAutoRaw = await storageGet('khata:acc:auto:' + newLower);
+                        const newAuto = newAutoRaw ? JSON.parse(newAutoRaw) : [];
+                        await storageSet('khata:acc:auto:' + newLower, JSON.stringify([...newAuto, ...oldAuto]));
+                        await storageRemove('khata:acc:auto:' + oldLower);
+                    }
+                } catch (e) { }
+            }
+
+            // 5. Update khata:hidden_sugg
+            try {
+                const hiddenRaw = await storageGet('khata:hidden_sugg');
+                if (hiddenRaw) {
+                    let hidden = JSON.parse(hiddenRaw);
+                    if (Array.isArray(hidden)) {
+                        let hiddenChanged = false;
+                        hidden = hidden.map(k => {
+                            if (typeof k === 'string' && k.toLowerCase().startsWith(oldLower + '|')) {
+                                hiddenChanged = true;
+                                return newName + k.slice(oldTrim.length);
+                            }
+                            return k;
+                        });
+                        if (hiddenChanged) await storageSet('khata:hidden_sugg', JSON.stringify(hidden));
+                    }
+                }
+            } catch (e) { }
+
+            // 6. Update ALL khata:day:* entries (income and expense)
+            try {
+                const keys = await getAllKeys();
+                const dayKeys = keys.filter(k => k && k.startsWith('khata:day:'));
+                for (const key of dayKeys) {
+                    const v = await storageGet(key);
+                    if (!v) continue;
+                    const dayObj = JSON.parse(v);
+                    let changed = false;
+                    (dayObj.income || []).forEach(e => {
+                        if (e.name && e.name.toLowerCase() === oldLower) {
+                            e.name = newName;
+                            changed = true;
+                        }
+                    });
+                    (dayObj.expense || []).forEach(e => {
+                        if (e.name && e.name.toLowerCase() === oldLower) {
+                            e.name = newName;
+                            changed = true;
+                        }
+                    });
+                    if (changed) await storageSet(key, JSON.stringify(dayObj));
+                }
+            } catch (e) { }
+
+            // 7. Update khata:deleted_history
+            try {
+                const histRaw = await storageGet('khata:deleted_history');
+                if (histRaw) {
+                    const hist = JSON.parse(histRaw);
+                    if (Array.isArray(hist)) {
+                        let histChanged = false;
+                        hist.forEach(h => {
+                            if (h && h.entry && h.entry.name && h.entry.name.toLowerCase() === oldLower) {
+                                h.entry.name = newName;
+                                histChanged = true;
+                            }
+                        });
+                        if (histChanged) await storageSet('khata:deleted_history', JSON.stringify(hist));
+                    }
+                }
+            } catch (e) { }
+
+            await loadDay();
+            await loadPrevNet();
+            renderIncome();
+            renderExpense();
+            renderTotals();
+            await rebuildWorkerDatalist();
+            if ($('expName')) $('expName').value = newName;
+            checkAndAutoPopulateMaster();
+            if ($('reportOverlay') && $('reportOverlay').classList.contains('open')) buildReport();
+            try { syncChannel.postMessage({ type: 'day-updated' }); } catch (e) { }
+            setStatus(`Renamed "${oldTrim}" to "${newName}" everywhere.`, false);
+            return true;
+        }
+
+        let _editingOldName = '';
+        function openNameEditPanel(targetName) {
+            const nm = (targetName || '').trim();
+            if (!nm || !$('nameEditPanel')) return;
+            closeAllPanels();
+            _editingOldName = nm;
+            if ($('nameEditOldLabel')) $('nameEditOldLabel').textContent = nm;
+            if ($('nameEditInput')) {
+                $('nameEditInput').value = nm;
+                setTimeout(() => { $('nameEditInput').focus(); $('nameEditInput').select(); }, 60);
+            }
+            $('nameEditPanel').classList.add('open');
+        }
+
         async function renderNameListContainer() {
             const container = $('nameListContainer');
             if (!container) return;
@@ -2539,14 +2825,20 @@
                 const item = document.createElement('div');
                 item.className = 'name-list-item';
                 item.innerHTML = `
-                    <span>${escHtml(name)}</span>
+                    <span style="flex:1;">${escHtml(name)}</span>
+                    <span class="edit-btn" title="Rename everywhere">✏️</span>
                     <span class="del-btn" title="Delete from both pages">✕</span>
                 `;
                 item.addEventListener('click', (e) => {
-                    if (e.target.classList.contains('del-btn')) return;
+                    if (e.target.classList.contains('del-btn') || e.target.classList.contains('edit-btn')) return;
                     $('expName').value = name;
                     checkAndAutoPopulateMaster();
                     togglePanel('nameAddPanel', 'namePlusBtn');
+                });
+                const editBtn = item.querySelector('.edit-btn');
+                editBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openNameEditPanel(name);
                 });
                 const delBtn = item.querySelector('.del-btn');
                 delBtn.addEventListener('click', async (e) => {
@@ -2582,7 +2874,7 @@
             await renderNameListContainer();
         }
         function closeAllPanels() {
-            ['catAddPanel', 'nameAddPanel', 'masterAddPanel'].forEach(id => { if ($(id)) $(id).classList.remove('open'); });
+            ['catAddPanel', 'nameAddPanel', 'nameEditPanel', 'masterAddPanel'].forEach(id => { if ($(id)) $(id).classList.remove('open'); });
             ['catPlusBtn', 'namePlusBtn', 'masterPlusBtn'].forEach(id => { if ($(id)) { $(id).classList.remove('active'); $(id).textContent = '+'; } });
         }
         function togglePanel(panelId, btnId) {
@@ -2601,11 +2893,13 @@
             if ($('expenseFields')) $('expenseFields').style.display = 'none';
             if ($('entrySave')) $('entrySave').textContent = 'Add Master';
             if ($('saveChangeBtn')) $('saveChangeBtn').style.display = 'none';
+            if ($('nameEditBtn')) $('nameEditBtn').style.display = 'none';
         }
 
         function checkAndAutoPopulateMaster() {
             const val = ($('expName') ? $('expName').value : '').trim();
             const saveChangeBtn = $('saveChangeBtn');
+            if ($('nameEditBtn')) $('nameEditBtn').style.display = val ? 'inline-flex' : 'none';
             if (!val) {
                 if ($('entrySave')) $('entrySave').textContent = 'Add Master';
                 if (saveChangeBtn) saveChangeBtn.style.display = 'none';
@@ -2664,6 +2958,27 @@
             $('expName').addEventListener('input', checkAndAutoPopulateMaster);
             $('expName').addEventListener('change', checkAndAutoPopulateMaster);
         }
+        if ($('nameEditBtn')) {
+            $('nameEditBtn').addEventListener('click', () => {
+                const val = ($('expName') ? $('expName').value : '').trim();
+                if (val) openNameEditPanel(val);
+            });
+        }
+        if ($('nameEditCancelBtn')) {
+            $('nameEditCancelBtn').addEventListener('click', () => {
+                if ($('nameEditPanel')) $('nameEditPanel').classList.remove('open');
+            });
+        }
+        async function submitNameRename() {
+            const newVal = ($('nameEditInput') ? $('nameEditInput').value : '').trim();
+            if (!newVal || !_editingOldName) return;
+            await renameWorkerOrAccountName(_editingOldName, newVal);
+            if ($('nameEditPanel')) $('nameEditPanel').classList.remove('open');
+        }
+        if ($('nameEditSaveBtn')) $('nameEditSaveBtn').addEventListener('click', submitNameRename);
+        if ($('nameEditInput')) $('nameEditInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); submitNameRename(); }
+        });
 
         /* ── EDIT AMOUNT MODAL ── */
         let _eaCallback = null;
@@ -2909,8 +3224,15 @@
         });
 
         let repCatFilter = ''; // currently selected category filter
+        let repViewMode = 'summary'; // 'summary' | 'details'
+        function setRepViewMode(mode) {
+            repViewMode = mode === 'details' ? 'details' : 'summary';
+            if ($('repTabSummary')) $('repTabSummary').classList.toggle('active', repViewMode === 'summary');
+            if ($('repTabDetails')) $('repTabDetails').classList.toggle('active', repViewMode === 'details');
+        }
         function openReportModal() {
             repCatFilter = '';
+            setRepViewMode('summary');
             $('reportOverlay').classList.add('open');
             buildRepCatPills();
             buildReport();
@@ -2991,6 +3313,7 @@
             const keys = await getAllKeys();
             const dayKeys = keys.filter(k => k && k.startsWith('khata:day:'));
             const byName = new Map();
+            const detailRows = [];
 
             function getRecord(rawName) {
                 const nm = (rawName || '—').trim();
@@ -3012,16 +3335,32 @@
                         if (fromVal && entryDate < fromVal) return;
                         if (toVal && entryDate > toVal) return;
                         const rec = getRecord(e.name); if (!rec) return;
-                        rec.inc += Number(e.amount || e.aavak || 0);
+                        const amt = Number(e.amount || e.aavak || 0);
+                        rec.inc += amt;
                         if (entryDate) rec.dates.add(entryDate);
+                        detailRows.push({
+                            date: entryDate || '',
+                            name: rec.name,
+                            note: e.note || '',
+                            inc: amt,
+                            exp: 0
+                        });
                     });
                     (p.expense || []).forEach(e => {
                         const entryDate = e.date || dateStr;
                         if (fromVal && entryDate < fromVal) return;
                         if (toVal && entryDate > toVal) return;
                         const rec = getRecord(e.name); if (!rec) return;
-                        rec.exp += Number(e.amount || e.javak || 0);
+                        const amt = Number(e.amount || e.javak || 0);
+                        rec.exp += amt;
                         if (entryDate) rec.dates.add(entryDate);
+                        detailRows.push({
+                            date: entryDate || '',
+                            name: rec.name,
+                            note: e.note || '',
+                            inc: 0,
+                            exp: amt
+                        });
                     });
                 } catch (err) { }
             }
@@ -3067,6 +3406,15 @@
                             rec.inc += aavak;
                             rec.exp += javak;
                             if (entryDate && entryDate !== '9999-12-31') rec.dates.add(entryDate);
+                            if (aavak > 0 || javak > 0) {
+                                detailRows.push({
+                                    date: entryDate === '9999-12-31' ? '' : entryDate,
+                                    name: rec.name,
+                                    note: e.note || e.particulars || '',
+                                    inc: aavak,
+                                    exp: javak
+                                });
+                            }
                         }
                     });
                 } catch (err) { }
@@ -3099,6 +3447,7 @@
                 });
             });
             rows.sort((a, b) => a.name.localeCompare(b.name));
+            detailRows.sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.name || '').localeCompare(b.name || ''));
 
             const netTotal = totalInc - totalExp;
             $('repTotalInc').textContent = rupee(totalInc);
@@ -3109,25 +3458,56 @@
 
             const catLabel = repCatFilter ? ` · Category: ${repCatFilter}` : '';
             const filterLabel = (fromVal || toVal) ? `Filtered (${fromVal || 'Start'} to ${toVal || 'Today'})${catLabel} · ` : (catLabel ? catLabel.trim() + ' · ' : '');
-            $('reportSub').textContent = `${filterLabel}Summary across ${rows.length} account${rows.length === 1 ? '' : 's'} · Generated ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-
+            const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
             const tbody = $('reportTableBody');
             tbody.innerHTML = '';
-            if (!rows.length) {
-                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--ink-faint);padding:16px;font-style:italic">${repCatFilter ? `No entries for category "${repCatFilter}".` : (fromVal || toVal) ? 'No entries in this date range.' : 'No entries yet.'}</td></tr>`;
-                return;
+
+            if (repViewMode === 'details') {
+                $('reportSub').textContent = `${filterLabel}All Data (${detailRows.length} entr${detailRows.length === 1 ? 'y' : 'ies'}) · Generated ${todayLabel}`;
+                if (!detailRows.length) {
+                    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--ink-faint);padding:16px;font-style:italic">${repCatFilter ? `No entries for category "${repCatFilter}".` : (fromVal || toVal) ? 'No entries in this date range.' : 'No entries yet.'}</td></tr>`;
+                    return;
+                }
+                detailRows.forEach(r => {
+                    const rowNet = r.inc - r.exp;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-size:11.5px;color:var(--ink-soft);white-space:nowrap;">${escHtml(fmtD(r.date) || '—')}</td>
+                        <td>${escHtml(r.name)}${r.note ? `<div style="font-size:11px;color:var(--ink-soft);font-weight:500;">${escHtml(r.note)}</div>` : ''}</td>
+                        <td class="num pos">${r.inc ? rupee(r.inc) : '—'}</td>
+                        <td class="num neg">${r.exp ? rupee(r.exp) : '—'}</td>
+                        <td class="num ${rowNet >= 0 ? 'pos' : 'neg'}">${(rowNet < 0 ? '−' : '') + rupee(rowNet)}</td>`;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                $('reportSub').textContent = `${filterLabel}Summary across ${rows.length} account${rows.length === 1 ? '' : 's'} · Generated ${todayLabel}`;
+                if (!rows.length) {
+                    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--ink-faint);padding:16px;font-style:italic">${repCatFilter ? `No entries for category "${repCatFilter}".` : (fromVal || toVal) ? 'No entries in this date range.' : 'No entries yet.'}</td></tr>`;
+                    return;
+                }
+                rows.forEach(r => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-size:11.5px;color:var(--ink-soft);white-space:nowrap;">${escHtml(r.dateLabel)}</td>
+                        <td>${escHtml(r.name)}</td>
+                        <td class="num pos">${rupee(r.inc)}</td>
+                        <td class="num neg">${rupee(r.exp)}</td>
+                        <td class="num ${r.net >= 0 ? 'pos' : 'neg'}">${(r.net < 0 ? '−' : '') + rupee(r.net)}</td>`;
+                    tbody.appendChild(tr);
+                });
             }
-            rows.forEach(r => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td style="font-size:11.5px;color:var(--ink-soft);white-space:nowrap;">${escHtml(r.dateLabel)}</td>
-                    <td>${escHtml(r.name)}</td>
-                    <td class="num pos">${rupee(r.inc)}</td>
-                    <td class="num neg">${rupee(r.exp)}</td>
-                    <td class="num ${r.net >= 0 ? 'pos' : 'neg'}">${(r.net < 0 ? '−' : '') + rupee(r.net)}</td>`;
-                tbody.appendChild(tr);
-            });
+
+            const totalTr = document.createElement('tr');
+            totalTr.style.cssText = 'background:var(--paper);font-weight:800;border-top:2px solid var(--line);';
+            totalTr.innerHTML = `
+                <td colspan="2" style="text-align:right;font-weight:800;">TOTAL</td>
+                <td class="num pos" style="font-weight:800;">${rupee(totalInc)}</td>
+                <td class="num neg" style="font-weight:800;">${rupee(totalExp)}</td>
+                <td class="num ${netTotal >= 0 ? 'pos' : 'neg'}" style="font-weight:800;">${(netTotal < 0 ? '−' : '') + rupee(netTotal)}</td>`;
+            tbody.appendChild(totalTr);
         }
+        if ($('repTabSummary')) $('repTabSummary').addEventListener('click', () => { setRepViewMode('summary'); buildReport(); });
+        if ($('repTabDetails')) $('repTabDetails').addEventListener('click', () => { setRepViewMode('details'); buildReport(); });
         if ($('repFilterFrom')) $('repFilterFrom').addEventListener('change', buildReport);
         if ($('repFilterTo')) $('repFilterTo').addEventListener('change', buildReport);
         if ($('repFilterClear')) $('repFilterClear').addEventListener('click', () => {
@@ -3140,7 +3520,15 @@
         $('reportBtn').addEventListener('click', openReportModal);
         $('reportClose').addEventListener('click', closeReportModal);
         $('reportOverlay').addEventListener('click', e => { if (e.target === $('reportOverlay')) closeReportModal(); });
-        $('reportPrintBtn').addEventListener('click', () => window.print());
+        $('reportPrintBtn').addEventListener('click', async () => {
+            await buildReport();
+            requestAnimationFrame(() => window.print());
+        });
+        if ($('reportPrintAllBtn')) $('reportPrintAllBtn').addEventListener('click', async () => {
+            setRepViewMode('details');
+            await buildReport();
+            requestAnimationFrame(() => window.print());
+        });
 
         /* ── EXCEL EXPORT MODAL ── */
         function formatExcelDate(dKey) {
