@@ -25,7 +25,23 @@ function loadSeedData() {
 }
 
 function getMongoUri() {
-  return (process.env.MONGO_URI || process.env.MONGODB_URI || '').trim().replace(/^['"]|['"]$/g, '');
+  const raw =
+    process.env.MONGO_URI ||
+    process.env.mongo_uri ||
+    process.env.MONGODB_URI ||
+    process.env.mongodb_uri ||
+    process.env.MONGO_URL ||
+    process.env.mongo_url ||
+    process.env.DATABASE_URL ||
+    '';
+  if (raw) return raw.trim().replace(/^['"]|['"]$/g, '');
+
+  for (const [k, v] of Object.entries(process.env)) {
+    if (k && k.toUpperCase().includes('MONGO') && typeof v === 'string' && v.trim().startsWith('mongodb')) {
+      return v.trim().replace(/^['"]|['"]$/g, '');
+    }
+  }
+  return '';
 }
 
 function getDbNameFromUri(uri) {
