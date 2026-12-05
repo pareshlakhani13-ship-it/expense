@@ -9,8 +9,16 @@
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && (k.startsWith('khata:day:') || k === 'khata:master_entries' || k === 'khata:accounts')) {
-          return true;
+        if (!k) continue;
+        if (k.startsWith('khata:day:')) {
+          const parsed = JSON.parse(localStorage.getItem(k) || '{}');
+          if ((parsed.income && parsed.income.length > 0) || (parsed.expense && parsed.expense.length > 0)) {
+            return true;
+          }
+        }
+        if (k === 'khata:accounts' || k === 'khata:master_entries') {
+          const arr = JSON.parse(localStorage.getItem(k) || '[]');
+          if (Array.isArray(arr) && arr.length > 0) return true;
         }
       }
     } catch (e) {}

@@ -85,10 +85,16 @@ module.exports = async function handler(req, res) {
 
   const uri = getMongoUri();
   if (!uri) {
+    const vEnv = process.env.VERCEL_ENV || 'unknown';
+    const candidateNames = Object.keys(process.env).filter(
+      k => /MONGO|DB|URI|URL/i.test(k) && !k.startsWith('VERCEL_') && !k.startsWith('AWS_')
+    );
     return res.status(503).json({
       ok: false,
       configured: false,
-      error: 'MONGO_URI is not set in Vercel Environment Variables.',
+      vercelEnv: vEnv,
+      foundEnvNames: candidateNames,
+      error: `MONGO_URI not found in Vercel "${vEnv}" environment (found matching keys: ${candidateNames.length ? candidateNames.join(', ') : 'none'}). Enable Preview + Production & Redeploy.`,
     });
   }
 
