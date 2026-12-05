@@ -1,6 +1,5 @@
 (function () {
   const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
-  let cloudEnabled = false;
   let syncing = false;
 
   async function syncFromCloud(emitEvent) {
@@ -13,7 +12,6 @@
         return false;
       }
 
-      cloudEnabled = true;
       window.isCloudConnected = true;
 
       const serverData = json.data || {};
@@ -21,6 +19,7 @@
       let changed = false;
 
       if (serverKeys.length > 0) {
+        // Update/add keys from MongoDB
         for (const [k, v] of Object.entries(serverData)) {
           try {
             if (localStorage.getItem(k) !== v) {
@@ -29,7 +28,22 @@
             }
           } catch (e) {}
         }
+        // Remove local keys that were deleted on another device
+        const toRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith('khata:') || k === 'khata_pagar_data') && !(k in serverData)) {
+            toRemove.push(k);
+          }
+        }
+        for (const k of toRemove) {
+          try {
+            localStorage.removeItem(k);
+            changed = true;
+          } catch (e) {}
+        }
       } else {
+        // First time on live server: if localStorage already has data, push it up automatically
         const localBulk = {};
         let hasLocal = false;
         for (let i = 0; i < localStorage.length; i++) {
@@ -66,10 +80,13 @@
       if (document.visibilityState === 'visible') syncFromCloud(true);
     });
     window.addEventListener('focus', () => syncFromCloud(true));
+    setInterval(() => {
+      if (document.visibilityState === 'visible') syncFromCloud(true);
+    }, 5000);
   }
 
   window.cloudSet = async function (key, value) {
-    if (!cloudEnabled) return;
+    if (!isHttp) return;
     try {
       await fetch('/api/storage', {
         method: 'POST',
@@ -80,7 +97,7 @@
   };
 
   window.cloudBulkSet = async function (bulkObj) {
-    if (!cloudEnabled) return false;
+    if (!isHttp) return false;
     try {
       const res = await fetch('/api/storage', {
         method: 'POST',
@@ -94,7 +111,7 @@
   };
 
   window.cloudRemove = async function (key) {
-    if (!cloudEnabled) return;
+    if (!isHttp) return;
     try {
       await fetch('/api/storage?key=' + encodeURIComponent(key), {
         method: 'DELETE',

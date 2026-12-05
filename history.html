@@ -607,6 +607,10 @@
             try { if (window.cloudStorageReady) await window.cloudStorageReady; } catch (e) { }
             await loadHistory();
             renderHistory();
+            window.addEventListener('cloud-updated', async () => {
+                await loadHistory();
+                renderHistory();
+            });
         })();
     </script>
 </body>

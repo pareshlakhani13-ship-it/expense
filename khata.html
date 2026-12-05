@@ -2328,6 +2328,19 @@
                 }
             }
         });
+        // Listen for live MongoDB updates from other devices
+        window.addEventListener('cloud-updated', async () => {
+            await loadCategories();
+            await loadMasters();
+            await loadWorkers();
+            await loadMasterEntries();
+            await loadAccounts();
+            if (currentAccount) {
+                await renderLedger();
+            } else {
+                await renderAccountsList();
+            }
+        });
     </script>
 </body>
 
